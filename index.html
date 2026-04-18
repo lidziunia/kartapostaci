@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>リディア ~ lidzia ~ player card</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Pinyon+Script&family=IM+Fell+English+SC&family=Share+Tech+Mono&family=Zen+Maru+Gothic:wght@400;700&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; overflow-x: hidden; }
+
+  /* ===== THEMES ===== */
+  :root {
+    --bg-core: #ffd9e4;
+    --bg-deep: #ffbcd1;
+    --bg-card: rgba(255, 255, 255, 0.55);
+    --bg-card-strong: rgba(255, 255, 255, 0.82);
+    --ink: #2a1218;
+    --ink-soft: #5a3340;
+    --ornament: #1a0a12;
+    --accent: #c9002a;
+    --accent-soft: #ff4d7e;
+    --glow: #ff6fa6;
+    --border: rgba(26, 10, 18, 0.35);
+    --star-on: #ffffff;
+    --star-off: rgba(255, 255, 255, 0.22);
+    --hp-bg: rgba(26, 10, 18, 0.14);
+    --shadow: 0 10px 30px rgba(26, 10, 18, 0.15);
+  }
+  body.dark {
+    --bg-core: #3a3a3f;
+    --bg-deep: #2a2a2e;
+    --bg-card: rgba(50, 48, 52, 0.6);
+    --bg-card-strong: rgba(42, 40, 45, 0.85);
+    --ink: #ffd0e1;
+    --ink-soft: #e7a4bd;
+    --ornament: #0a0a0d;
+    --accent: #ffb3cd;
+    --accent-soft: #ff88b0;
+    --glow: #ffe2ee;
+    --border: rgba(255, 208, 225, 0.28);
+    --star-on: #ffe6f0;
+    --star-off: rgba(255, 208, 225, 0.15);
+    --hp-bg: rgba(255, 208, 225, 0.14);
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  }
+
+  body {
+    font-family: "Zen Maru Gothic", "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: radial-gradient(1200px 800px at 20% 10%, var(--bg-core), var(--bg-deep) 70%);
+    transition: background 0.5s ease, color 0.4s ease;
+    position: relative;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      radial-gradient(circle at 10% 15%, var(--ornament) 0 2px, transparent 3px),
+      radial-gradient(circle at 85% 40%, var(--ornament) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 30% 75%, var(--ornament) 0 2px, transparent 3px),
+      radial-gradient(circle at 70% 90%, var(--ornament) 0 1.5px, transparent 2.5px);
+    background-size: 220px 220px, 180px 180px, 260px 260px, 200px 200px;
+    opacity: 0.22; mix-blend-mode: multiply;
+  }
+  body.dark::before { mix-blend-mode: screen; opacity: 0.12; }
+
+  .corner { position: fixed; width: 180px; height: 180px; pointer-events: none; opacity: 0.5; z-index: 0; }
+  .corner svg { width: 100%; height: 100%; stroke: var(--ornament); fill: none; stroke-width: 1.2; }
+  .corner.tl { top: 8px; left: 8px; }
+  .corner.tr { top: 8px; right: 8px; transform: scaleX(-1); }
+  .corner.bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+  .corner.br { bottom: 8px; right: 8px; transform: scale(-1, -1); }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 32px 80px; position: relative; z-index: 1; }
+
+  /* ===== HEADER ===== */
+  header.top { display: flex; align-items: center; gap: 28px; padding: 10px 4px 18px; flex-wrap: wrap; }
+
+  .heart-frame { position: relative; width: 160px; height: 150px; flex-shrink: 0; cursor: pointer; filter: drop-shadow(0 6px 14px rgba(26,10,18,0.25)); transition: transform 0.3s ease; }
+  .heart-frame:hover { transform: scale(1.06) rotate(-3deg); }
+  .heart-frame:active { transform: scale(0.97); }
+  .heart-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .heart-frame .avatar-clip {
+    position: absolute; inset: 0;
+    clip-path: path("M80,140 C10,90 10,30 50,18 C70,12 80,30 80,40 C80,30 90,12 110,18 C150,30 150,90 80,140 Z");
+    -webkit-clip-path: path("M80,140 C10,90 10,30 50,18 C70,12 80,30 80,40 C80,30 90,12 110,18 C150,30 150,90 80,140 Z");
+    overflow: hidden;
+  }
+  .heart-frame img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+  .heart-outline { stroke: var(--ornament); stroke-width: 2.4; fill: none; }
+  .heart-frame::after {
+    content: "click ♡"; position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%);
+    font-family: "Share Tech Mono", monospace; font-size: 10px; letter-spacing: 0.18em; color: var(--ink-soft);
+    opacity: 0; transition: opacity 0.2s ease; pointer-events: none;
+  }
+  .heart-frame:hover::after { opacity: 1; }
+
+  .name-block { display: flex; flex-direction: column; gap: 6px; }
+  .kata {
+    font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif; font-weight: 700;
+    font-size: clamp(42px, 6vw, 74px); color: var(--ornament);
+    letter-spacing: 0.08em; line-height: 1;
+    display: inline-block; position: relative;
+  }
+  .kata::after { content: "|"; color: var(--accent); animation: blink 1s infinite; margin-left: 4px; font-weight: 300; }
+  .kata.done::after { display: none; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .name-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .lidzia {
+    font-family: "Pinyon Script", "Dancing Script", cursive;
+    font-size: clamp(34px, 4.2vw, 56px); color: var(--accent); line-height: 1;
+    transition: text-shadow 0.3s ease, transform 0.3s ease;
+    cursor: default;
+  }
+  .lidzia:hover { text-shadow: 0 0 18px var(--glow); transform: scale(1.04); }
+  .paren { font-family: "IM Fell English SC", serif; font-size: clamp(22px, 2.4vw, 30px); color: var(--ink-soft); }
+  .subtitle { font-family: "Share Tech Mono", monospace; font-size: 13px; letter-spacing: 0.14em; color: var(--ink-soft); margin-top: 4px; }
+
+  /* Theme toggle */
+  .theme-toggle {
+    margin-left: auto; display: flex; gap: 10px; align-items: center;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+    padding: 8px 14px; cursor: pointer; font-family: "Share Tech Mono", monospace;
+    font-size: 12px; letter-spacing: 0.14em; color: var(--ink);
+    backdrop-filter: blur(6px); transition: all 0.25s ease;
+  }
+  .theme-toggle:hover { box-shadow: 0 0 0 3px var(--glow); transform: translateY(-1px); }
+  .theme-toggle .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); transition: transform 0.4s ease; }
+  body.dark .theme-toggle .dot { transform: rotate(180deg); }
+
+  /* ===== STATUS STRIP ===== */
+  .status-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    padding: 14px 18px; background: var(--bg-card); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 16px; margin-top: 10px;
+  }
+  @media (max-width: 720px) { .status-strip { grid-template-columns: repeat(2, 1fr); } }
+  .stat { display: flex; flex-direction: column; gap: 4px; }
+  .stat .lbl { font-family: "Share Tech Mono", monospace; font-size: 10px; letter-spacing: 0.18em; color: var(--ink-soft); }
+  .stat .val { font-family: "Cinzel Decorative", serif; font-size: 20px; color: var(--accent); font-weight: 700; }
+  .stat .bar { height: 6px; background: var(--hp-bg); border-radius: 4px; overflow: hidden; margin-top: 2px; }
+  .stat .bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-soft)); border-radius: 4px; transition: width 0.6s ease; }
+
+  /* ===== CARDS ===== */
+  section.card {
+    background: var(--bg-card); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 22px;
+    padding: 24px 26px; margin: 22px 0; box-shadow: var(--shadow);
+    position: relative;
+    opacity: 0; transform: translateY(14px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  section.card.revealed { opacity: 1; transform: translateY(0); }
+  section.card::before { content: ""; position: absolute; inset: 6px; border: 1px dashed var(--border); border-radius: 16px; pointer-events: none; opacity: 0.55; }
+  h2.sect-title {
+    font-family: "Cinzel Decorative", serif; font-weight: 900;
+    font-size: clamp(22px, 2.6vw, 30px); color: var(--accent);
+    letter-spacing: 0.1em; margin-bottom: 4px; display: flex; align-items: center; gap: 12px;
+  }
+  h2.sect-title .ic {
+    display: inline-flex; width: 34px; height: 34px; border-radius: 50%;
+    align-items: center; justify-content: center; background: transparent;
+    border: 1.5px solid var(--ornament); color: var(--ornament); transition: all 0.25s ease;
+  }
+  h2.sect-title .ic svg { width: 18px; height: 18px; fill: currentColor; }
+  section.card:hover h2.sect-title .ic { background: var(--accent-soft); color: #fff; border-color: var(--accent-soft); box-shadow: 0 0 14px var(--glow); transform: rotate(12deg); }
+  body.dark section.card:hover h2.sect-title .ic { background: #0a0a0d; color: var(--accent); border-color: #0a0a0d; box-shadow: 0 0 12px rgba(0,0,0,0.6); }
+  .sect-sub { font-family: "IM Fell English SC", serif; color: var(--ink-soft); font-size: 14px; margin-bottom: 18px; font-style: italic; }
+
+  /* ===== INSTALLED (interactive tools) ===== */
+  .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .tool {
+    padding: 12px 16px; background: var(--bg-card-strong);
+    border: 1px solid var(--border); border-radius: 14px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    cursor: pointer; user-select: none;
+  }
+  .tool:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); border-color: var(--accent-soft); }
+  .tool-head { display: flex; justify-content: space-between; align-items: center; }
+  .tool .name { font-family: "Share Tech Mono", monospace; font-size: 14px; letter-spacing: 0.06em; color: var(--ink); }
+  .stars { display: inline-flex; gap: 3px; }
+  .star { width: 16px; height: 16px; color: var(--star-off); transition: transform 0.3s ease, filter 0.3s ease; }
+  .star.on { color: var(--star-on); filter: drop-shadow(0 0 4px rgba(255,255,255,0.95)); }
+  body.dark .star.on { filter: drop-shadow(0 0 5px rgba(255, 192, 216, 0.85)); }
+  .tool:hover .star.on { transform: scale(1.15) rotate(8deg); }
+  .star svg { width: 100%; height: 100%; fill: currentColor; }
+  .tool .extra {
+    max-height: 0; overflow: hidden; transition: max-height 0.4s ease, margin-top 0.4s ease, opacity 0.4s ease;
+    opacity: 0;
+  }
+  .tool.open .extra { max-height: 120px; margin-top: 10px; opacity: 1; }
+  .tool .bar { height: 5px; background: var(--hp-bg); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .tool .bar > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-soft)); border-radius: 4px; transition: width 0.8s ease; }
+  .tool.open .bar > span { width: var(--pct); }
+  .tool .note { font-size: 12px; color: var(--ink-soft); margin-top: 6px; line-height: 1.4; font-family: "Share Tech Mono", monospace; }
+
+  /* ===== SKILL TREE ===== */
+  .skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; perspective: 900px; }
+  .skill {
+    padding: 14px 16px; background: var(--bg-card-strong);
+    border: 1px solid var(--border); border-radius: 14px;
+    position: relative; overflow: hidden; cursor: pointer; user-select: none;
+    transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.25s ease;
+  }
+  .skill:hover { transform: translateY(-3px) rotate(-0.4deg); box-shadow: 0 10px 22px rgba(0,0,0,0.14); border-color: var(--accent-soft); }
+  .skill::before {
+    content: ""; position: absolute; top: -30px; right: -30px;
+    width: 80px; height: 80px; border: 1px solid var(--border); border-radius: 50%; opacity: 0.4;
+    transition: transform 0.6s ease;
+  }
+  .skill:hover::before { transform: rotate(90deg) scale(1.2); }
+  .skill h3 { font-family: "Cinzel Decorative", serif; font-weight: 700; color: var(--accent); letter-spacing: 0.1em; font-size: 16px; margin-bottom: 6px; }
+  .skill p { font-size: 13.5px; line-height: 1.55; color: var(--ink); }
+  .skill .lv { display: inline-block; font-family: "Share Tech Mono", monospace; font-size: 11px; letter-spacing: 0.14em; color: var(--ink-soft); margin-top: 8px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; }
+  .skill .lv.active { color: var(--accent); border-color: var(--accent); background: rgba(255, 77, 126, 0.08); }
+  .skill .spark { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; background: radial-gradient(circle at 80% 20%, var(--glow), transparent 60%); }
+  .skill.pulse .spark { opacity: 0.35; animation: pulseSpark 1.2s ease; }
+  @keyframes pulseSpark { 0% { opacity: 0; } 30% { opacity: 0.55; } 100% { opacity: 0; } }
+
+  /* ===== MISSIONS ===== */
+  .mission-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .mission-cols { grid-template-columns: 1fr; } }
+  .mission-col h3 { font-family: "Cinzel Decorative", serif; color: var(--accent); font-size: 15px; letter-spacing: 0.14em; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px dashed var(--border); }
+  .mission {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; background: var(--bg-card-strong);
+    border: 1px solid var(--border); border-radius: 10px;
+    margin-bottom: 8px; font-size: 14px; cursor: pointer;
+    transition: all 0.25s ease; user-select: none;
+  }
+  .mission:hover { transform: translateX(4px); border-color: var(--accent-soft); }
+  .mission .tag {
+    font-family: "Share Tech Mono", monospace; font-size: 10px; letter-spacing: 0.14em;
+    padding: 2px 7px; border-radius: 4px; background: var(--accent); color: #fff;
+    flex-shrink: 0;
+  }
+  body.dark .mission .tag { background: #0a0a0d; color: var(--accent); }
+  .mission.future .tag { background: transparent; color: var(--ink-soft); border: 1px solid var(--border); }
+  .mission .txt { flex: 1; transition: all 0.3s ease; }
+  .mission.done .txt { text-decoration: line-through; opacity: 0.5; }
+  .mission.done .tag { background: #2ea36e; }
+  body.dark .mission.done .tag { background: #1f6d49; color: #c0ffd8; }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: pulse 1.8s infinite; flex-shrink: 0; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 var(--accent-soft); }
+    70% { box-shadow: 0 0 0 10px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  .checkbox {
+    width: 16px; height: 16px; border: 1.5px solid var(--border);
+    border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.25s ease; background: transparent;
+  }
+  .checkbox svg { width: 12px; height: 12px; fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 0.2s ease; }
+  .mission.done .checkbox { background: var(--accent); border-color: var(--accent); }
+  .mission.done .checkbox svg { opacity: 1; stroke: #fff; }
+
+  /* ===== BUGS & BOSSES ===== */
+  .bb-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .bb-cols { grid-template-columns: 1fr; } }
+  .bb-col h3 { font-family: "Cinzel Decorative", serif; color: var(--accent); font-size: 15px; letter-spacing: 0.14em; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px dashed var(--border); }
+  .entry {
+    padding: 10px 12px; background: var(--bg-card-strong);
+    border: 1px solid var(--border); border-radius: 10px;
+    margin-bottom: 8px; font-size: 14px; display: flex; align-items: center; gap: 10px;
+    cursor: pointer; user-select: none; transition: all 0.3s ease;
+  }
+  .entry:hover { transform: translateX(4px); border-color: var(--accent-soft); }
+  .entry .lbl {
+    font-family: "Share Tech Mono", monospace; font-size: 10px; letter-spacing: 0.14em;
+    padding: 2px 7px; border-radius: 4px; background: transparent; border: 1px solid var(--border);
+    color: var(--ink-soft); flex-shrink: 0;
+  }
+  .boss .lbl { background: var(--accent); color: #fff; border-color: var(--accent); }
+  body.dark .boss .lbl { background: #0a0a0d; color: var(--accent); border-color: #0a0a0d; }
+  .boss { flex-wrap: wrap; }
+  .boss .txt { flex: 1; min-width: 150px; }
+  .boss .hp { flex: 1 0 100%; margin-top: 6px; height: 8px; background: var(--hp-bg); border-radius: 4px; overflow: hidden; }
+  .boss .hp > span { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-soft)); border-radius: 4px; transition: width 0.35s ease; }
+  .boss .hpt { font-family: "Share Tech Mono", monospace; font-size: 10px; color: var(--ink-soft); letter-spacing: 0.14em; }
+
+  .entry.bug.squashed {
+    opacity: 0; transform: translateX(40px) scale(0.8); max-height: 0;
+    margin: 0; padding: 0; border: 0;
+    pointer-events: none;
+  }
+  .entry.bug { transition: all 0.4s ease; }
+  .entry.bug:active { transform: scale(0.96); }
+
+  /* ===== ANIME GENERATOR ===== */
+  .anime-box { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px; border: 1.5px dashed var(--border); border-radius: 16px; background: var(--bg-card-strong); }
+  .anime-label { font-family: "Share Tech Mono", monospace; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-soft); }
+  .anime-title {
+    font-family: "Cinzel Decorative", serif; font-weight: 900; color: var(--accent);
+    font-size: clamp(28px, 4vw, 44px); text-align: center; letter-spacing: 0.08em;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.05); min-height: 1.2em;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .anime-title.spin { animation: spinFlash 0.12s infinite; }
+  @keyframes spinFlash { 0% { opacity: 0.45; transform: translateY(-3px); } 100% { opacity: 1; transform: translateY(3px); } }
+  .refresh-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: "Share Tech Mono", monospace; font-size: 12px; letter-spacing: 0.16em;
+    padding: 10px 20px; border-radius: 999px; border: 1px solid var(--ornament);
+    background: transparent; color: var(--ink); cursor: pointer; transition: all 0.25s ease;
+  }
+  .refresh-btn:hover { background: var(--accent-soft); color: #fff; border-color: var(--accent-soft); box-shadow: 0 0 16px var(--glow); transform: translateY(-2px); }
+  body.dark .refresh-btn:hover { background: #0a0a0d; color: var(--accent); border-color: #0a0a0d; box-shadow: 0 0 12px rgba(0,0,0,0.6); }
+  .refresh-btn svg { width: 14px; height: 14px; fill: currentColor; transition: transform 0.6s ease; }
+  .refresh-btn.spinning svg { transform: rotate(720deg); }
+
+  /* ===== FOOTER & EASTER EGG ===== */
+  footer { text-align: center; font-family: "IM Fell English SC", serif; font-size: 12px; letter-spacing: 0.18em; color: var(--ink-soft); margin-top: 30px; opacity: 0.8; }
+  footer .line { margin-top: 8px; font-family: "Share Tech Mono", monospace; font-size: 10px; }
+  .footer-btn { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; text-decoration: underline dotted; letter-spacing: inherit; }
+
+  /* Cursor hearts */
+  .heart-trail {
+    position: fixed; pointer-events: none; font-size: 14px; color: var(--accent);
+    z-index: 9999; animation: floatUp 1s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -160%) scale(0.4); }
+  }
+
+  /* Confetti */
+  .confetti {
+    position: fixed; pointer-events: none; z-index: 9999;
+    width: 10px; height: 10px; border-radius: 2px;
+    animation: fall 2.2s ease-out forwards;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-20px) rotate(0); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* Hint toast */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(120%);
+    background: var(--bg-card-strong); border: 1px solid var(--border);
+    backdrop-filter: blur(10px); padding: 10px 18px; border-radius: 999px;
+    font-family: "Share Tech Mono", monospace; font-size: 12px; letter-spacing: 0.14em;
+    color: var(--ink); box-shadow: var(--shadow); z-index: 9998;
+    transition: transform 0.4s ease;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: "Pinyon Script", cursive; font-size: 42px; color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="corner tl"><svg viewBox="0 0 180 180"><path d="M10 170 C10 80, 80 10, 170 10 M10 140 C20 70, 70 20, 140 10 M10 110 C30 60, 60 30, 110 10"/><circle cx="28" cy="28" r="3"/><circle cx="50" cy="14" r="2"/><circle cx="14" cy="50" r="2"/></svg></div>
+<div class="corner tr"><svg viewBox="0 0 180 180"><path d="M10 170 C10 80, 80 10, 170 10 M10 140 C20 70, 70 20, 140 10 M10 110 C30 60, 60 30, 110 10"/><circle cx="28" cy="28" r="3"/><circle cx="50" cy="14" r="2"/><circle cx="14" cy="50" r="2"/></svg></div>
+<div class="corner bl"><svg viewBox="0 0 180 180"><path d="M10 170 C10 80, 80 10, 170 10 M10 140 C20 70, 70 20, 140 10 M10 110 C30 60, 60 30, 110 10"/><circle cx="28" cy="28" r="3"/><circle cx="50" cy="14" r="2"/><circle cx="14" cy="50" r="2"/></svg></div>
+<div class="corner br"><svg viewBox="0 0 180 180"><path d="M10 170 C10 80, 80 10, 170 10 M10 140 C20 70, 70 20, 140 10 M10 110 C30 60, 60 30, 110 10"/><circle cx="28" cy="28" r="3"/><circle cx="50" cy="14" r="2"/><circle cx="14" cy="50" r="2"/></svg></div>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="heart-frame" id="heartFrame" title="click to change avatar">
+      <div class="avatar-clip">
+        <img id="avatarImg" src="avatar.png" alt="avatar" onerror="this.style.display='none'; document.getElementById('avatarFallback').style.display='flex';">
+        <div id="avatarFallback" class="fallback">♡</div>
+      </div>
+      <svg viewBox="0 0 160 150" preserveAspectRatio="none">
+        <path class="heart-outline" d="M80,140 C10,90 10,30 50,18 C70,12 80,30 80,40 C80,30 90,12 110,18 C150,30 150,90 80,140 Z"/>
+      </svg>
+      <input type="file" id="avatarInput" accept="image/*" style="display:none;">
+    </div>
+
+    <div class="name-block">
+      <div class="kata" id="kata"></div>
+      <div class="name-row">
+        <span class="paren">(</span>
+        <span class="lidzia" id="lidzia">lidzia</span>
+        <span class="paren">)</span>
+      </div>
+      <div class="subtitle">&gt; PLAYER CARD // v.2026.04</div>
+    </div>
+
+    <button class="theme-toggle" id="themeToggle" aria-label="Przełącz motyw">
+      <span class="dot"></span>
+      <span id="themeLabel">LIGHT MODE</span>
+    </button>
+  </header>
+
+  <!-- STATUS STRIP (live stats) -->
+  <div class="status-strip">
+    <div class="stat">
+      <span class="lbl">MISSIONS DONE</span>
+      <span class="val" id="statMissions">0 / 0</span>
+      <div class="bar"><span id="barMissions" style="width:0%"></span></div>
+    </div>
+    <div class="stat">
+      <span class="lbl">BUGS SQUASHED</span>
+      <span class="val" id="statBugs">0 / 0</span>
+      <div class="bar"><span id="barBugs" style="width:0%"></span></div>
+    </div>
+    <div class="stat">
+      <span class="lbl">BOSS HP</span>
+      <span class="val" id="statBoss">100%</span>
+      <div class="bar"><span id="barBoss" style="width:100%"></span></div>
+    </div>
+    <div class="stat">
+      <span class="lbl">XP GAINED</span>
+      <span class="val" id="statXP">0</span>
+      <div class="bar"><span id="barXP" style="width:0%"></span></div>
+    </div>
+  </div>
+
+  <!-- INSTALLED -->
+  <section class="card" id="installed">
+    <h2 class="sect-title">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2L3 7v6c0 5 3.8 9.4 9 11 5.2-1.6 9-6 9-11V7l-9-5z"/></svg></span>
+      INSTALLED
+    </h2>
+    <p class="sect-sub">narzędzia AI w moim arsenale — kliknij, aby rozwinąć</p>
+    <div class="tools-grid" id="toolsGrid"></div>
+  </section>
+
+  <!-- SKILL TREE -->
+  <section class="card" id="skills">
+    <h2 class="sect-title">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2l3 6 6 .9-4.5 4.4 1 6.2L12 16.8 6.5 19.5l1-6.2L3 8.9 9 8z"/></svg></span>
+      SKILL TREE
+    </h2>
+    <p class="sect-sub">zdolności, które decydują o tym, jak działam w świecie AI — kliknij, aby aktywować</p>
+    <div class="skill-grid" id="skillGrid"></div>
+  </section>
+
+  <!-- MISSIONS -->
+  <section class="card" id="missions">
+    <h2 class="sect-title">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h12l4 4v12H4z M6 6v12h12V9l-3-3H6zM8 12h8v2H8zm0 4h8v2H8zm0-8h5v2H8z"/></svg></span>
+      MISSION LOG
+    </h2>
+    <p class="sect-sub">rejestr misji — kliknij, aby oznaczyć jako wykonane (+10 XP)</p>
+    <div class="mission-cols">
+      <div class="mission-col">
+        <h3>▸ ACTIVE MISSIONS</h3>
+        <div id="activeList"></div>
+      </div>
+      <div class="mission-col">
+        <h3>▸ FUTURE MISSIONS</h3>
+        <div id="futureList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUGS & BOSSES -->
+  <section class="card" id="bugs">
+    <h2 class="sect-title">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2l2 3h3l-1 3 3 2-2 3 2 3-3 2 1 3h-3l-2 3-2-3H9l1-3-3-2 2-3-2-3 3-2-1-3h3z"/></svg></span>
+      BUGS &amp; BOSSES
+    </h2>
+    <p class="sect-sub">kliknij bug, aby go zmiażdżyć (+5 XP) · kliknij bossa, aby zadać obrażenia (−10% HP / klik)</p>
+    <div class="bb-cols">
+      <div class="bb-col">
+        <h3>▸ BUGS</h3>
+        <div id="bugsList"></div>
+      </div>
+      <div class="bb-col">
+        <h3>▸ BOSSES</h3>
+        <div id="bossList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANIME -->
+  <section class="card" id="anime">
+    <h2 class="sect-title">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H4z M8 18h8v2H8z M9 8l4 3-4 3z"/></svg></span>
+      RANDOM ANIME
+    </h2>
+    <p class="sect-sub">kliknij „odśwież" — losowy tytuł z mojej oglądalistki (skrót: R)</p>
+    <div class="anime-box">
+      <div class="anime-label">&gt; now playing</div>
+      <div class="anime-title" id="animeTitle">—</div>
+      <button class="refresh-btn" id="refreshAnime">
+        <svg viewBox="0 0 24 24"><path d="M12 4V1L7 6l5 5V8c3.3 0 6 2.7 6 6 0 1-.3 2-.7 2.8l1.5 1.5C19.5 17 20 15.6 20 14c0-4.4-3.6-8-8-8zm0 14c-3.3 0-6-2.7-6-6 0-1 .3-2 .7-2.8L5.2 7.7C4.5 8.9 4 10.4 4 12c0 4.4 3.6 8 8 8v3l5-5-5-5v3z"/></svg>
+        ODŚWIEŻ
+      </button>
+    </div>
+  </section>
+
+  <footer>
+    ♡ made with love by lidzia ♡
+    <div class="line">
+      &gt; shortcuts: [R] anime · [T] theme · [L] heart burst ·
+      <button class="footer-btn" id="resetBtn">[RESET]</button>
+    </div>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ============= DATA ============= */
+  const tools = [
+    { name: "Gemini",          stars: 4, note: "main brain — research, writing, syntheses" },
+    { name: "NotebookLM",      stars: 4, note: "my second memory — PDFs & notes" },
+    { name: "ChatGPT",         stars: 3, note: "daily driver for drafts & brainstorms" },
+    { name: "Claude",          stars: 3, note: "long context, structured writing" },
+    { name: "GROK",            stars: 4, note: "live data & real-time takes" },
+    { name: "ElevenLabs",      stars: 2, note: "voice — still learning the ropes" },
+    { name: "Research Rabbit", stars: 2, note: "paper discovery for thesis" },
+    { name: "Leonardo.AI",     stars: 2, note: "visuals & mood-boards" }
+  ];
+
+  const skills = [
+    { name: "LASER FOCUS",    desc: "Kiedy się blokuję na zadaniu, świat znika. Godziny schodzą niezauważone, a rezultat jest dopięty na ostatni guzik." },
+    { name: "SIXTH SENSE",    desc: "Mój instynkt wie, zanim mózg zdąży policzyć. Wyczuwam, w którą stronę idzie rozmowa, projekt, człowiek." },
+    { name: "IDEA ALCHEMY",   desc: "Biorę chaos pomysłów, cytatów, skrawków inspiracji — i wytapiam z tego coś, co naprawdę działa." },
+    { name: "RELENTLESS",     desc: "Nie odpuszczam. Żaden boss nie trwa wiecznie, a ja mam więcej cierpliwości niż problem wytrzymałości." },
+    { name: "MASTER PLANNER", desc: "Każdy krok zmapowany, każda ścieżka rozrysowana. Kalendarz, notatnik, spreadsheet — moja święta trójca." },
+    { name: "STORM ANCHOR",   desc: "Chaos się dzieje, ja nie. Wokół deadline'y, panika, alarmy — a ja oddycham i sortuję kolejność operacji." },
+    { name: "MIND BENDER",    desc: "Łączę koncepty, które z pozoru nie mają ze sobą nic wspólnego. Abstrakcja to mój ulubiony plac zabaw." },
+    { name: "FUTURE VISION",  desc: "Patrzę dalej niż kolejny krok. Widzę, dokąd zmierzają narzędzia, trendy, dyscypliny — i ustawiam się pod falę." }
+  ];
+
+  const active = [
+    "Pisanie licencjatu",
+    "Kurs HCI",
+    "Kurs AI 3.0 od Googla",
+    "Forum Praktyków Partycypacji",
+    "Przygotowanie do kursu z koreańskiego w Seulu"
+  ];
+  const future = [
+    "Podyplomówka z UX (może)",
+    "Magisterka za granicą",
+    "TOPIK 3",
+    "JLPT 4 (do końca roku)"
+  ];
+
+  const bugs = [
+    "Za dużo otwartych kart w przeglądarce",
+    "Prokrastynacja przy nudnych zadaniach",
+    "Overthinking drobnych decyzji",
+    "Rosnąca lista „przeczytam później”",
+    "Nieuporządkowane pliki na pulpicie",
+    "Zbyt wiele projektów naraz"
+  ];
+  const bosses = [
+    { name: "LICENCJAT — final boss", hp: 100 },
+    { name: "Zaliczenie wszystkich przedmiotów do końca maja", hp: 100 }
+  ];
+
+  const animes = [
+    "Hunter x Hunter", "Attack on Titan", "Kuroshitsuji", "Texhnolyze",
+    "Made in Abyss", "Sarazanmai", "Naruto", "Black Lagoon",
+    "Shiki", "Elfen Lied", "Another", "Sakamoto Days",
+    "Vampire Knight", "Seraph of the End"
+  ];
+
+  /* ============= STATE ============= */
+  const state = {
+    missionsDone: 0,
+    bugsSquashed: 0,
+    bossHP: 100,
+    xp: 0,
+    activatedSkills: new Set()
+  };
+
+  /* ============= UTILS ============= */
+  const $ = (id) => document.getElementById(id);
+  const starSVG = '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.3 4.8L18.2 22 12 18l-6.2 4 1.5-7.6L2 9.6 9 9z"/></svg>';
+
+  function renderStars(n) {
+    let out = '<span class="stars">';
+    for (let i = 1; i <= 5; i++) out += `<span class="star ${i <= n ? "on" : ""}">${starSVG}</span>`;
+    return out + '</span>';
+  }
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => t.classList.remove("show"), 1700);
+  }
+
+  function sparkleAt(x, y) {
+    const el = document.createElement("div");
+    el.className = "heart-trail";
+    el.textContent = "♡";
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1100);
+  }
+
+  function heartBurst(count = 30) {
+    const colors = ["#ff4d7e", "#ffb3cd", "#c9002a", "#ffe2ee", "#ff6fa6"];
+    for (let i = 0; i < count; i++) {
+      const c = document.createElement("div");
+      c.className = "confetti";
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.top = "-20px";
+      c.style.background = colors[i % colors.length];
+      c.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+      c.style.animationDelay = (Math.random() * 0.4) + "s";
+      c.style.width = c.style.height = (6 + Math.random() * 10) + "px";
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 2600);
+    }
+  }
+
+  /* ============= RENDER ============= */
+  function renderTools() {
+    $("toolsGrid").innerHTML = tools.map((t, i) => `
+      <div class="tool" data-i="${i}" style="--pct:${t.stars * 20}%;">
+        <div class="tool-head">
+          <span class="name">${t.name}</span>
+          ${renderStars(t.stars)}
+        </div>
+        <div class="extra">
+          <div class="bar"><span></span></div>
+          <div class="note">${t.note} · ${t.stars}/5</div>
+        </div>
+      </div>
+    `).join("");
+    document.querySelectorAll(".tool").forEach(el => {
+      el.addEventListener("click", () => el.classList.toggle("open"));
+    });
+  }
+
+  function renderSkills() {
+    $("skillGrid").innerHTML = skills.map((s, i) => `
+      <div class="skill" data-i="${i}">
+        <div class="spark"></div>
+        <h3>${s.name}</h3>
+        <p>${s.desc}</p>
+        <span class="lv">LV. UNLOCKED</span>
+      </div>
+    `).join("");
+    document.querySelectorAll(".skill").forEach(el => {
+      el.addEventListener("click", () => {
+        const i = +el.dataset.i;
+        el.classList.add("pulse");
+        setTimeout(() => el.classList.remove("pulse"), 1200);
+        const lv = el.querySelector(".lv");
+        if (state.activatedSkills.has(i)) {
+          state.activatedSkills.delete(i);
+          lv.textContent = "LV. UNLOCKED";
+          lv.classList.remove("active");
+        } else {
+          state.activatedSkills.add(i);
+          lv.textContent = "◈ ACTIVATED";
+          lv.classList.add("active");
+          addXP(3);
+          sparkleAt(event.clientX, event.clientY);
+        }
+      });
+    });
+  }
+
+  function renderMissions() {
+    $("activeList").innerHTML = active.map((m, i) => `
+      <div class="mission" data-i="${i}">
+        <span class="pulse"></span>
+        <span class="checkbox"><svg viewBox="0 0 16 16"><path d="M3 8l3 3 7-7"/></svg></span>
+        <span class="tag">ACTIVE</span>
+        <span class="txt">${m}</span>
+      </div>
+    `).join("");
+    $("futureList").innerHTML = future.map((m, i) => `
+      <div class="mission future" data-fi="${i}">
+        <span class="checkbox"><svg viewBox="0 0 16 16"><path d="M3 8l3 3 7-7"/></svg></span>
+        <span class="tag">QUEUED</span>
+        <span class="txt">${m}</span>
+      </div>
+    `).join("");
+    document.querySelectorAll(".mission").forEach(el => {
+      el.addEventListener("click", (e) => {
+        const was = el.classList.contains("done");
+        el.classList.toggle("done");
+        if (!was) {
+          state.missionsDone++;
+          addXP(10);
+          sparkleAt(e.clientX, e.clientY);
+          showToast("+10 XP · mission clear");
+        } else {
+          state.missionsDone = Math.max(0, state.missionsDone - 1);
+          addXP(-10);
+        }
+        updateStats();
+      });
+    });
+  }
+
+  function renderBugs() {
+    $("bugsList").innerHTML = bugs.map((b, i) => `
+      <div class="entry bug" data-i="${i}">
+        <span class="lbl">BUG</span>
+        <span class="txt">${b}</span>
+      </div>
+    `).join("");
+    $("bossList").innerHTML = bosses.map((b, i) => `
+      <div class="entry boss" data-i="${i}">
+        <span class="lbl">BOSS</span>
+        <span class="txt">${b.name}</span>
+        <span class="hpt" id="hpt-${i}">HP ${b.hp}%</span>
+        <div class="hp"><span id="hp-${i}" style="width:${b.hp}%"></span></div>
+      </div>
+    `).join("");
+    document.querySelectorAll(".entry.bug").forEach(el => {
+      el.addEventListener("click", (e) => {
+        if (el.classList.contains("squashed")) return;
+        el.classList.add("squashed");
+        state.bugsSquashed++;
+        addXP(5);
+        sparkleAt(e.clientX, e.clientY);
+        showToast("bug squashed · +5 XP");
+        updateStats();
+      });
+    });
+    document.querySelectorAll(".entry.boss").forEach(el => {
+      el.addEventListener("click", (e) => {
+        const i = +el.dataset.i;
+        if (bosses[i].hp <= 0) return;
+        bosses[i].hp = Math.max(0, bosses[i].hp - 10);
+        $("hp-" + i).style.width = bosses[i].hp + "%";
+        $("hpt-" + i).textContent = "HP " + bosses[i].hp + "%";
+        sparkleAt(e.clientX, e.clientY);
+        addXP(4);
+        if (bosses[i].hp === 0) {
+          showToast("BOSS DEFEATED ♡");
+          el.style.opacity = "0.55";
+          heartBurst(20);
+        }
+        updateStats();
+      });
+    });
+  }
+
+  function updateStats() {
+    const mTotal = active.length + future.length;
+    $("statMissions").textContent = state.missionsDone + " / " + mTotal;
+    $("barMissions").style.width = (state.missionsDone / mTotal * 100) + "%";
+
+    $("statBugs").textContent = state.bugsSquashed + " / " + bugs.length;
+    $("barBugs").style.width = (state.bugsSquashed / bugs.length * 100) + "%";
+
+    const avgBoss = bosses.reduce((s, b) => s + b.hp, 0) / bosses.length;
+    $("statBoss").textContent = Math.round(avgBoss) + "%";
+    $("barBoss").style.width = avgBoss + "%";
+
+    $("statXP").textContent = state.xp;
+    $("barXP").style.width = Math.min(100, state.xp) + "%";
+  }
+  function addXP(n) { state.xp = Math.max(0, state.xp + n); updateStats(); }
+
+  /* ============= ANIME GENERATOR ============= */
+  let lastAnime = null;
+  function pickAnime() {
+    if (animes.length <= 1) return animes[0];
+    let pick;
+    do { pick = animes[Math.floor(Math.random() * animes.length)]; } while (pick === lastAnime);
+    lastAnime = pick;
+    return pick;
+  }
+  function spinAnime() {
+    const el = $("animeTitle");
+    const btn = $("refreshAnime");
+    btn.classList.add("spinning");
+    el.classList.add("spin");
+    let i = 0;
+    const flash = setInterval(() => {
+      el.textContent = animes[Math.floor(Math.random() * animes.length)];
+      i++;
+      if (i > 10) {
+        clearInterval(flash);
+        el.classList.remove("spin");
+        el.textContent = pickAnime();
+        setTimeout(() => btn.classList.remove("spinning"), 300);
+      }
+    }, 70);
+  }
+
+  /* ============= THEME ============= */
+  const themeToggle = $("themeToggle");
+  const themeLabel  = $("themeLabel");
+  function setTheme(dark) {
+    document.body.classList.toggle("dark", dark);
+    themeLabel.textContent = dark ? "DARK MODE" : "LIGHT MODE";
+  }
+  themeToggle.addEventListener("click", () => {
+    setTheme(!document.body.classList.contains("dark"));
+    heartBurst(12);
+  });
+
+  /* ============= AVATAR UPLOAD ============= */
+  const heartFrame  = $("heartFrame");
+  const avatarInput = $("avatarInput");
+  const avatarImg   = $("avatarImg");
+  const avatarFb    = $("avatarFallback");
+  heartFrame.addEventListener("click", () => avatarInput.click());
+  avatarInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      avatarImg.src = evt.target.result;
+      avatarImg.style.display = "block";
+      avatarFb.style.display = "none";
+      showToast("avatar updated ♡");
+    };
+    reader.readAsDataURL(file);
+  });
+
+  /* ============= KATAKANA TYPEWRITER ============= */
+  const kataText = "リディア";
+  const kataEl = $("kata");
+  let ki = 0;
+  function typeKata() {
+    if (ki < kataText.length) {
+      kataEl.textContent += kataText[ki++];
+      setTimeout(typeKata, 180);
+    } else {
+      kataEl.classList.add("done");
+    }
+  }
+
+  /* ============= SCROLL REVEAL ============= */
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) e.target.classList.add("revealed");
+    });
+  }, { threshold: 0.08 });
+  document.querySelectorAll("section.card").forEach(s => io.observe(s));
+
+  /* ============= CURSOR HEARTS ============= */
+  let lastSpark = 0;
+  document.addEventListener("mousemove", (e) => {
+    const now = Date.now();
+    if (now - lastSpark < 120) return;
+    lastSpark = now;
+    if (Math.random() < 0.25) sparkleAt(e.clientX, e.clientY);
+  });
+
+  /* ============= KEYBOARD SHORTCUTS & EASTER EGG ============= */
+  let buffer = "";
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    const k = e.key.toLowerCase();
+    if (k === "r") { spinAnime(); }
+    if (k === "t") { setTheme(!document.body.classList.contains("dark")); }
+    if (k === "l") { heartBurst(40); showToast("♡ love overflow ♡"); }
+    buffer = (buffer + k).slice(-6);
+    if (buffer === "lidzia") {
+      heartBurst(80);
+      showToast("✦ secret unlocked ✦");
+      addXP(25);
+      buffer = "";
+    }
+  });
+
+  /* ============= RESET ============= */
+  $("resetBtn").addEventListener("click", () => {
+    state.missionsDone = 0;
+    state.bugsSquashed = 0;
+    state.xp = 0;
+    state.activatedSkills.clear();
+    bosses.forEach(b => b.hp = 100);
+    document.querySelectorAll(".mission.done").forEach(el => el.classList.remove("done"));
+    document.querySelectorAll(".entry.bug.squashed").forEach(el => el.classList.remove("squashed"));
+    document.querySelectorAll(".skill .lv").forEach(el => { el.textContent = "LV. UNLOCKED"; el.classList.remove("active"); });
+    bosses.forEach((b, i) => { $("hp-" + i).style.width = "100%"; $("hpt-" + i).textContent = "HP 100%"; document.querySelectorAll(".entry.boss")[i].style.opacity = "1"; });
+    updateStats();
+    showToast("game reset ♡");
+  });
+
+  /* ============= INIT ============= */
+  renderTools();
+  renderSkills();
+  renderMissions();
+  renderBugs();
+  spinAnime();
+  $("refreshAnime").addEventListener("click", spinAnime);
+  updateStats();
+  typeKata();
+</script>
+</body>
+</html>
